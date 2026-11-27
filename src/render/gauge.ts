@@ -126,13 +126,13 @@ export interface GaugeColors {
 	pips?: string;
 	/** Icon colour. Unset = the icon follows the gauge colour (normal / warning / critical). */
 	icon?: string;
-	/** Value text (the %). Unset = the gauge's normal colour. */
+	/** Value text (the %). Unset = cyan. */
 	text?: string;
 	/** Message text (ENG OFF, QT OFF, --%). Unset = white. */
 	message?: string;
-	/** Icon colour while the system is off but the game is reporting (e.g. engines off). Unset = the icon colour. */
+	/** Icon colour while the system is off but the game is reporting (e.g. engines off). Unset = white. */
 	iconOff?: string;
-	/** Icon colour while the system is changing (pulsing after a press until the game confirms). Unset = as when off. */
+	/** Icon colour while the system is changing (pulsing after a press until the game confirms). Unset = white. */
 	iconChanging?: string;
 }
 
@@ -480,7 +480,12 @@ export function renderGauge(face: GaugeFace): string {
 
 	const pulsing = face.pulse !== undefined && !offline;
 	// System off but reporting (including while it powers on): its own colour if one is set.
-	const iconColor = (pulsing ? user.iconChanging : undefined) ?? (face.inactive && !offline ? user.iconOff : undefined) ?? user.icon ?? (offline || pulsing || face.inactive ? normal : levelColor);
+	// Each state has its own icon colour; unset ones are the defaults the settings panel shows
+	// (white for changing and system off), so what the panel shows is what the key draws.
+	const iconColor =
+		pulsing ? (user.iconChanging ?? "#ffffff")
+		: face.inactive && !offline ? (user.iconOff ?? "#ffffff")
+		: (user.icon ?? (offline ? normal : levelColor));
 	// Icon: lit whenever the game is reporting (system on or off), pulsing while it powers on;
 	// only offline fades it (with the rest of the key). Text still fades while the system is off.
 	const iconOpacity = offline ? 1 : pulsing ? face.pulse! : 1;
@@ -493,7 +498,7 @@ export function renderGauge(face: GaugeFace): string {
 			: iconScale !== 1 || iconDy || iconDx ? ` transform="translate(${72 + iconDx} ${66 + iconDy}) scale(${iconScale}) translate(-72 -66)"` : "";
 	// The value (a number or %) in the gauge colour; messages like ENG OFF or --% in white.
 	const isValue = /[0-9]/.test(face.valueText);
-	const textColor = isValue ? (user.text ?? normal) : (user.message ?? "#ffffff");
+	const textColor = isValue ? (user.text ?? "#3fd0c9") : (user.message ?? "#ffffff");
 	const text = showText
 		? `<text x="${textX}" y="${textY}" font-family="Segoe UI, Arial, sans-serif" font-weight="700" text-anchor="${textAnchor}" font-size="${fontSize}" fill="${textColor}"${op(textOpacity)}>${esc(face.valueText)}</text>`
 		: "";
