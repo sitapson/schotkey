@@ -48,7 +48,6 @@ export type GaugeSettings = {
 	stateField?: string;
 	stateOnValues?: string;
 	offLabel?: string;
-	verify?: boolean;
 	bgColor?: string;
 	gaugeColor?: string;
 	warnColor?: string;
@@ -146,7 +145,7 @@ function resolve(s: GaugeSettings): Resolved {
 }
 
 interface Instance {
-	action: { setImage(image?: string): Promise<void>; showAlert(): Promise<void> };
+	action: { setImage(image?: string): Promise<void> };
 	settings: GaugeSettings;
 	steps: Step[];
 	value?: Leaf;
@@ -155,8 +154,6 @@ interface Instance {
 	state?: Leaf;
 	unsubscribe: Array<() => void>;
 	lastKey?: string;
-	pressSeq: number;
-	stateChangedSincePress: boolean;
 	/** Pressed while the state field was OFF: pulsing until the game reports ON. */
 	pendingSince?: number;
 	pulseTimer?: NodeJS.Timeout;
@@ -190,7 +187,7 @@ export class ScGauge extends SingletonAction<GaugeSettings> {
 
 	override onWillAppear(ev: WillAppearEvent<GaugeSettings>): void {
 		if (!ev.action.isKey()) return;
-		const inst: Instance = { action: ev.action, settings: {}, steps: [], unsubscribe: [], pressSeq: 0, stateChangedSincePress: false, seenNonZero: false };
+		const inst: Instance = { action: ev.action, settings: {}, steps: [], unsubscribe: [], seenNonZero: false };
 		this.instances.set(ev.action.id, inst);
 		this.configure(inst, ev.payload.settings);
 	}
@@ -224,18 +221,6 @@ export class ScGauge extends SingletonAction<GaugeSettings> {
 			inst.pendingSince = Date.now();
 			inst.pulseTimer ??= setInterval(() => this.render(inst), 80);
 			this.render(inst);
-		}
-
-		// Same check as SC Hotkey: any change in the state field after the press means the game took it.
-		if ((s.verify ?? true) && stateField && stateBefore !== undefined && this.telemetry.status === "live") {
-			const seq = ++inst.pressSeq;
-			inst.stateChangedSincePress = false;
-			setTimeout(() => {
-				if (this.instances.get(ev.action.id) === inst && inst.pressSeq === seq && !inst.stateChangedSincePress) {
-					streamDeck.logger.warn(`${tag}: ${stateField} still ${JSON.stringify(stateBefore)} after pressing "${s.keys}". Check the keybind in game.`);
-					void inst.action.showAlert();
-				}
-			}, 1500);
 		}
 	}
 
@@ -285,7 +270,6 @@ export class ScGauge extends SingletonAction<GaugeSettings> {
 		if (stateField) {
 			inst.unsubscribe.push(
 				this.telemetry.subscribe(stateField, (value) => {
-					if (value !== inst.state) inst.stateChangedSincePress = true;
 					inst.state = value;
 					this.render(inst);
 				}),

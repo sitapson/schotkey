@@ -50,11 +50,10 @@ function translate(s: KeySettings): JsonObject {
 	const def = BUTTONS[s.button ?? ""] ?? BUTTONS.hotkey;
 	const keys = s.keys ?? def.keys;
 	if (def.kind === "gauge") {
-		return { ...s, preset: def.preset ?? "custom", keys, icon: s.gaugeIcon && s.gaugeIcon !== "auto" ? s.gaugeIcon : "auto", offLabel: (s.gaugeOffLabel as string | undefined) ?? "", verify: true };
+		return { ...s, preset: def.preset ?? "custom", keys, icon: s.gaugeIcon && s.gaugeIcon !== "auto" ? s.gaugeIcon : "auto", offLabel: (s.gaugeOffLabel as string | undefined) ?? "" };
 	}
 	const icon = s.icon && s.icon !== "auto" ? s.icon : (def.icon ?? "auto");
-	// "Check it worked" (warn if a press changed nothing) is always on: there is no toggle.
-	const out: JsonObject = { ...s, preset: def.preset ?? "custom", keys, icon, pressMode: s.pressMode ?? def.pressMode ?? "tap", verify: true };
+	const out: JsonObject = { ...s, preset: def.preset ?? "custom", keys, icon, pressMode: s.pressMode ?? def.pressMode ?? "tap" };
 	// A plain hotkey never reads the game, even if a field was set under another choice.
 	if (def.kind === "hotkey") out.field = "";
 	if (def.kind === "power") out.forcePips = true;

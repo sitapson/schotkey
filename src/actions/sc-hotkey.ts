@@ -44,7 +44,6 @@ type HotkeySettings = {
 	onImage?: string;
 	offImage?: string;
 	ensure?: "none" | "on" | "off";
-	verify?: boolean;
 	showValue?: boolean;
 	/** Show the state ("GEAR DOWN", "DEPLOYING"…) as the key's Stream Deck title. */
 	stateTitle?: boolean;
@@ -117,15 +116,13 @@ export function offlineOpacityOf(v: unknown): number {
 }
 
 interface Instance {
-	action: { setImage(image?: string): Promise<void>; setTitle(title?: string): Promise<void>; showAlert(): Promise<void>; showOk(): Promise<void> };
+	action: { setImage(image?: string): Promise<void>; setTitle(title?: string): Promise<void>; showOk(): Promise<void> };
 	settings: HotkeySettings;
 	steps: Step[];
 	unsubscribe?: () => void;
 	lastFace?: string;
 	lastPhase?: Phase;
 	value?: Leaf;
-	pressSeq: number;
-	changedSincePress: boolean;
 	icon: HotkeyIcon;
 	/** Chosen from the gauge icon list: drawn still, so `icon` is left as a plain "power" (no animation or pips). */
 	gaugeIcon?: GaugeIcon;
@@ -166,7 +163,7 @@ export class ScHotkey extends SingletonAction<HotkeySettings> {
 
 	override onWillAppear(ev: WillAppearEvent<HotkeySettings>): void {
 		if (!ev.action.isKey()) return;
-		const inst: Instance = { action: ev.action, settings: {}, steps: [], pressSeq: 0, changedSincePress: false, icon: "power", hasPips: false, cogAngle: 0 };
+		const inst: Instance = { action: ev.action, settings: {}, steps: [], icon: "power", hasPips: false, cogAngle: 0 };
 		this.instances.set(ev.action.id, inst);
 		this.configure(inst, ev.payload.settings);
 	}
@@ -185,16 +182,13 @@ export class ScHotkey extends SingletonAction<HotkeySettings> {
 
 	override async onKeyDown(ev: KeyDownEvent<HotkeySettings>): Promise<void> {
 		const inst = this.instances.get(ev.action.id);
-		if (!inst || inst.steps.length === 0) return void ev.action.showAlert();
-		const { pressMode = "tap", verify = true } = inst.settings;
+		// No keybind set: nothing to press (no warning shown).
+		if (!inst || inst.steps.length === 0) return;
+		const { pressMode = "tap" } = inst.settings;
 		// "Only press if" is switched off for now (no setting in the panels): every press is sent.
 		// Set ENSURE_ENABLED to bring it back; keys keep any value they saved.
 		const ensure = ENSURE_ENABLED ? (inst.settings.ensure ?? "none") : "none";
 		const before = this.phase(inst);
-		const valueBefore = inst.value;
-		// A new press supersedes any pending check from an earlier one.
-		const seq = ++inst.pressSeq;
-		inst.changedSincePress = false;
 
 		const tag = this.describe(inst);
 		// Mid-transition, "where it's heading" counts: DEPLOYING is already on its way to ON.
@@ -222,16 +216,6 @@ export class ScHotkey extends SingletonAction<HotkeySettings> {
 			this.render(inst);
 		}
 
-		if (verify && inst.settings.field && before !== "offline") {
-			setTimeout(() => {
-				// Any change in the field since this press (even DEPLOYED -> DEPLOYING, or a quick
-				// on/off that ends where it started) means the game took the key.
-				if (this.instances.get(ev.action.id) === inst && inst.pressSeq === seq && !inst.changedSincePress) {
-					streamDeck.logger.warn(`${tag}: ${inst.settings.field} still ${JSON.stringify(valueBefore)} after pressing "${inst.settings.keys}". Check the keybind in game.`);
-					void inst.action.showAlert();
-				}
-			}, 1500 + (pressMode === "long" ? (inst.settings.longMs ?? 1000) : 0));
-		}
 	}
 
 	override onKeyUp(ev: KeyUpEvent<HotkeySettings>): void {
@@ -281,7 +265,6 @@ export class ScHotkey extends SingletonAction<HotkeySettings> {
 		const field = inst.settings.field;
 		if (field) {
 			inst.unsubscribe = this.telemetry.subscribe(field, (value) => {
-				if (value !== inst.value) inst.changedSincePress = true;
 				inst.value = value;
 				this.render(inst);
 			});

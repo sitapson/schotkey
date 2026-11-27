@@ -39,7 +39,8 @@ export class TelemetryStatus extends SingletonAction {
 
 	override async onKeyDown(ev: KeyDownEvent): Promise<void> {
 		const snap = this.telemetry.snapshot();
-		if (Object.keys(snap).length === 0) return void ev.action.showAlert();
+		// No data yet: nothing to save (no warning shown).
+		if (Object.keys(snap).length === 0) return;
 		const dir = join(this.pluginDir, "snapshots");
 		mkdirSync(dir, { recursive: true });
 		const file = join(dir, `snapshot-${new Date().toISOString().replace(/[:.]/g, "-")}.json`);
