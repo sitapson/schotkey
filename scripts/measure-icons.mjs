@@ -22,6 +22,24 @@ if (!browser) throw new Error("Needs Microsoft Edge or Chrome installed to measu
 const items = files.map((f) => `<div data-f="${f}">${readFileSync(join(dir, f), "utf8").replace(/<\?xml[\s\S]*?\?>/, "")}</div>`).join("");
 const html = `<html><body>${items}<pre id="out"></pre><script>
 const out = {};
+// Exact drawn area, in the SVG's own units: trace every shape's outline (many points along it)
+// through its transforms. getBBox() isn't enough: it boxes each rotated piece in an upright
+// rectangle, which can make an icon with rotated parts measure far bigger than it is.
+function tightBox(svg, root) {
+  const toPage = svg.getScreenCTM().inverse();
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const el of root.querySelectorAll("path,polygon,polyline,circle,ellipse,rect,line")) {
+    if (typeof el.getTotalLength !== "function") continue;
+    const m = toPage.multiply(el.getScreenCTM());
+    const len = el.getTotalLength();
+    const n = Math.max(64, Math.min(4000, Math.ceil(len * 4)));
+    for (let i = 0; i <= n; i++) {
+      const p = el.getPointAtLength((len * i) / n).matrixTransform(m);
+      if (p.x < x0) x0 = p.x; if (p.y < y0) y0 = p.y; if (p.x > x1) x1 = p.x; if (p.y > y1) y1 = p.y;
+    }
+  }
+  return { x: +x0.toFixed(2), y: +y0.toFixed(2), w: +(x1 - x0).toFixed(2), h: +(y1 - y0).toFixed(2) };
+}
 for (const d of document.querySelectorAll("div[data-f]")) {
   const svg = d.querySelector("svg");
   // Ignore invisible frame rectangles (fill:none) so only artwork counts.
@@ -29,8 +47,7 @@ for (const d of document.querySelectorAll("div[data-f]")) {
   const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
   while (svg.firstChild) g.appendChild(svg.firstChild);
   svg.appendChild(g);
-  const b = g.getBBox();
-  out[d.dataset.f] = { x: +b.x.toFixed(2), y: +b.y.toFixed(2), w: +b.width.toFixed(2), h: +b.height.toFixed(2) };
+  out[d.dataset.f] = tightBox(svg, g);
   // Power icons: four corner bars around a symbol. The plugin replaces the bars with pips (or
   // drops them), so record which shapes they are and the symbol's own area ("file#symbol").
   // The bars are the four shapes whose centres sit farthest from the icon's centre.
@@ -44,8 +61,7 @@ for (const d of document.querySelectorAll("div[data-f]")) {
     const bars = shapes.slice(0, 4).map((s) => s.el);
     const ids = bars.map((el) => el.id);
     bars.forEach((el) => el.remove());
-    const s = g.getBBox();
-    out[d.dataset.f + "#symbol"] = { x: +s.x.toFixed(2), y: +s.y.toFixed(2), w: +s.width.toFixed(2), h: +s.height.toFixed(2), bars: ids };
+    out[d.dataset.f + "#symbol"] = { ...tightBox(svg, g), bars: ids };
   }
 }
 document.getElementById("out").textContent = "BOUNDS" + JSON.stringify(out) + "END";
