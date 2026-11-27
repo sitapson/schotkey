@@ -24,6 +24,7 @@ import streamDeck, {
 } from "@elgato/streamdeck";
 import type { JsonObject, JsonValue } from "@elgato/utils";
 import { BUTTONS, ButtonDef } from "../buttons";
+import { logoKeyImage } from "../render/logo";
 import { TelemetryClient } from "../telemetry/client";
 import { iconPreviews } from "./icon-previews";
 import { ScGauge } from "./sc-gauge";
@@ -40,8 +41,9 @@ type KeySettings = JsonObject & {
 	gaugeIcon?: string;
 };
 
-type Engine = "hotkey" | "gauge";
-const engineOf = (def: ButtonDef | undefined): Engine => (def?.kind === "gauge" ? "gauge" : "hotkey");
+/** Which engine draws a key; "none" = no button chosen yet (the key shows the plugin logo). */
+type Engine = "hotkey" | "gauge" | "none";
+const engineOf = (def: ButtonDef | undefined): Engine => (!def ? "none" : def.kind === "gauge" ? "gauge" : "hotkey");
 
 /** What the engine sees: this key's settings with the dropdown choice turned into its preset and defaults. */
 function translate(s: KeySettings): JsonObject {
@@ -77,8 +79,16 @@ export class ScKey extends SingletonAction<KeySettings> {
 		super();
 	}
 
-	private engine(e: Engine): ScHotkey | ScGauge {
-		return e === "gauge" ? this.gauge : this.hotkey;
+	private engine(e: Engine): ScHotkey | ScGauge | undefined {
+		return e === "gauge" ? this.gauge : e === "hotkey" ? this.hotkey : undefined;
+	}
+
+	/** Hand a key to its engine, or show the logo while no button is chosen. */
+	private start(e: Engine, ev: { action: unknown; payload: { settings: JsonObject } }, settings: JsonObject): void {
+		const engine = this.engine(e);
+		if (engine) engine.onWillAppear(withSettings(ev, settings) as never);
+		// Only keys reach here (onWillAppear checks isKey), and keys have setImage.
+		else void (ev.action as { setImage(image: string): Promise<void> }).setImage(logoKeyImage());
 	}
 
 	override async onWillAppear(ev: WillAppearEvent<KeySettings>): Promise<void> {
@@ -86,12 +96,12 @@ export class ScKey extends SingletonAction<KeySettings> {
 		const settings = await this.fillDefaults(ev, ev.payload.settings, undefined);
 		const engine = engineOf(BUTTONS[settings.button ?? ""]);
 		this.keys.set(ev.action.id, { engine, button: settings.button });
-		this.engine(engine).onWillAppear(withSettings(ev, translate(settings)) as never);
+		this.start(engine, ev, translate(settings));
 	}
 
 	override onWillDisappear(ev: WillDisappearEvent<KeySettings>): void {
 		const k = this.keys.get(ev.action.id);
-		if (k) this.engine(k.engine).onWillDisappear(withSettings(ev, translate(ev.payload.settings)) as never);
+		if (k) this.engine(k.engine)?.onWillDisappear(withSettings(ev, translate(ev.payload.settings)) as never);
 		this.keys.delete(ev.action.id);
 	}
 
@@ -103,17 +113,18 @@ export class ScKey extends SingletonAction<KeySettings> {
 		const translated = translate(settings);
 		if (engine !== k.engine) {
 			// Switched between a hotkey kind and a gauge: hand the key over.
-			this.engine(k.engine).onWillDisappear(withSettings(ev, translated) as never);
-			this.engine(engine).onWillAppear(withSettings(ev, translated) as never);
+			this.engine(k.engine)?.onWillDisappear(withSettings(ev, translated) as never);
+			this.start(engine, ev, translated);
 		} else {
-			this.engine(engine).onDidReceiveSettings(withSettings(ev, translated) as never);
+			this.engine(engine)?.onDidReceiveSettings(withSettings(ev, translated) as never);
 		}
 		this.keys.set(ev.action.id, { engine, button: settings.button });
 	}
 
 	override async onKeyDown(ev: KeyDownEvent<KeySettings>): Promise<void> {
 		const k = this.keys.get(ev.action.id);
-		if (k) await this.engine(k.engine).onKeyDown(withSettings(ev, translate(ev.payload.settings)) as never);
+		// No button chosen yet: nothing to press.
+		if (k) await this.engine(k.engine)?.onKeyDown(withSettings(ev, translate(ev.payload.settings)) as never);
 	}
 
 	override onKeyUp(ev: KeyUpEvent<KeySettings>): void {
