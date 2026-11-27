@@ -132,6 +132,8 @@ export interface GaugeColors {
 	message?: string;
 	/** Icon colour while the system is off but the game is reporting (e.g. engines off). Unset = the icon colour. */
 	iconOff?: string;
+	/** Icon colour while the system is changing (pulsing after a press until the game confirms). Unset = as when off. */
+	iconChanging?: string;
 }
 
 // Defaults: black background, cyan gauge, yellow warning, red critical, white pips / icon / messages.
@@ -478,7 +480,7 @@ export function renderGauge(face: GaugeFace): string {
 
 	const pulsing = face.pulse !== undefined && !offline;
 	// System off but reporting (including while it powers on): its own colour if one is set.
-	const iconColor = (face.inactive && !offline ? user.iconOff : undefined) ?? user.icon ?? (offline || pulsing || face.inactive ? normal : levelColor);
+	const iconColor = (pulsing ? user.iconChanging : undefined) ?? (face.inactive && !offline ? user.iconOff : undefined) ?? user.icon ?? (offline || pulsing || face.inactive ? normal : levelColor);
 	// Icon: lit whenever the game is reporting (system on or off), pulsing while it powers on;
 	// only offline fades it (with the rest of the key). Text still fades while the system is off.
 	const iconOpacity = offline ? 1 : pulsing ? face.pulse! : 1;
