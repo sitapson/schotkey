@@ -419,11 +419,12 @@ export class ScHotkey extends SingletonAction<HotkeySettings> {
 				: phase === "on" ? (s.onColor ?? "#000000")
 				: (s.offColor ?? "#000000");
 			const iconColor =
-				phase === "offline" ? (s.offIconColor ?? "#ffffff")
+				// Offline (out of the ship, no data): the default white, faded by Icon strength %.
+				phase === "offline" ? "#ffffff"
 				: phase === "busy" ? s.busyIconColor
 				: phase === "on" ? s.onIconColor
 				: s.offIconColor;
-			const pips = inst.hasPips ? { count: pipCount, filled: pipsLit, levels: pipLevels, layout: s.pipLayout === "ring" || s.pipLayout === "icon" ? s.pipLayout : ("row" as const), color: (phase === "on" ? s.onPipColor : s.offPipColor) ?? "#ffffff" } : undefined;
+			const pips = inst.hasPips ? { count: pipCount, filled: pipsLit, levels: pipLevels, layout: s.pipLayout === "ring" || s.pipLayout === "icon" ? s.pipLayout : ("row" as const), color: phase === "offline" ? "#ffffff" : ((phase === "on" ? s.onPipColor : s.offPipColor) ?? "#ffffff") } : undefined;
 			const iconOpacity = phase === "offline" ? offlineOpacityOf(s.offlineOpacity) : pulse;
 			image = renderHotkey({ phase, icon: inst.icon, gaugeIcon: inst.gaugeIcon, color, iconColor, iconOpacity, pips, live, cogAngle: inst.cogAngle, gearAngle, switchAmount });
 		}
