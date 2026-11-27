@@ -27,7 +27,7 @@ import { isOn } from "./on-off";
 import { offlineOpacityOf, PENDING_MS, pulseAt } from "./sc-hotkey";
 import { GAUGE_PRESETS } from "../presets";
 
-type GaugeSettings = {
+export type GaugeSettings = {
 	/** Plain-English choice: "hydrogen", "quantum"… (see presets.ts) or "custom". */
 	preset?: string;
 	field?: string;
@@ -71,7 +71,7 @@ type GaugeSettings = {
 
 const hex = (v: unknown) => (typeof v === "string" && /^#[0-9a-f]{3}([0-9a-f]{3})?([0-9a-f]{2})?$/i.test(v.trim()) ? v.trim() : undefined);
 
-function colorsOf(s: GaugeSettings): GaugeColors {
+export function colorsOf(s: GaugeSettings): GaugeColors {
 	return {
 		background: hex(s.bgColor),
 		normal: hex(s.gaugeColor),

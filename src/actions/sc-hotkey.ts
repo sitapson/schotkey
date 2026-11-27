@@ -95,8 +95,8 @@ const PIP_ANIM_MS = 250;
 /** Icons that animate between their OFF and ON pose when the state flips. */
 const SWITCH_ICONS: HotkeyIcon[] = ["lights", "doors", "lamp", "coupled"];
 /** Power icons draw a ring of pips. The game doesn't report pip levels, so ON shows this share lit. */
-const PIP_ICONS: HotkeyIcon[] = ["shippower", "shields"];
-const PIPS_LIT_WHEN_ON = 0.66;
+export const PIP_ICONS: HotkeyIcon[] = ["shippower", "shields"];
+export const PIPS_LIT_WHEN_ON = 0.66;
 
 /**
  * Powering on: the game has no in-between state for systems like engines, so after a press

@@ -4,6 +4,7 @@
 		<meta charset="utf-8" />
 		<script src="https://sdpi-components.dev/releases/v4/sdpi-components.js"></script>
 		<script src="key-recorder.js"></script>
+		<script src="icon-picker.js"></script>
 		<script src="key.js" defer></script>
 		<style>
 			details { margin: 12px 0 4px; }
@@ -88,7 +89,7 @@
 		<!-- ===== Icon (plain hotkey: no button choice to follow) ===== -->
 		<div data-show="hotkey">
 			<sdpi-item label="Icon">
-				<sdpi-select setting="icon" default="power">
+				<icon-picker setting="icon" kind="hotkey" default="power">
 					<optgroup label="Animated">
 						<option value="gear">Landing gear</option>
 						<option value="lights">Headlights</option>
@@ -140,14 +141,14 @@
 						<option value="gimbals">Gimbals</option>
 						<option value="power">Power symbol</option>
 					</optgroup>
-				</sdpi-select>
+				</icon-picker>
 			</sdpi-item>
 		</div>
 
 				<!-- ===== Icon (status, power) ===== -->
 		<div data-show="status power">
 			<sdpi-item label="Icon">
-				<sdpi-select setting="icon" default="auto">
+				<icon-picker setting="icon" kind="hotkey" default="auto">
 					<option value="auto">From the button choice</option>
 					<optgroup label="Animated">
 						<option value="gear">Landing gear</option>
@@ -200,14 +201,14 @@
 						<option value="gimbals">Gimbals</option>
 						<option value="power">Power symbol</option>
 					</optgroup>
-				</sdpi-select>
+				</icon-picker>
 			</sdpi-item>
 		</div>
 
 		<!-- ===== Icon (gauge) ===== -->
 		<div data-show="gauge">
 			<sdpi-item label="Icon">
-				<sdpi-select setting="gaugeIcon" default="auto">
+				<icon-picker setting="gaugeIcon" kind="gauge" default="auto">
 					<option value="auto">From the gauge choice</option>
 					<optgroup label="Fuel and vitals">
 						<option value="hydrogen">Hydrogen</option>
@@ -246,7 +247,7 @@
 						<option value="mirai">Mirai logo</option>
 						<option value="none">No icon</option>
 					</optgroup>
-				</sdpi-select>
+				</icon-picker>
 			</sdpi-item>
 		</div>
 

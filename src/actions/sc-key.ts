@@ -25,6 +25,7 @@ import streamDeck, {
 import type { JsonObject, JsonValue } from "@elgato/utils";
 import { BUTTONS, ButtonDef } from "../buttons";
 import { TelemetryClient } from "../telemetry/client";
+import { iconPreviews } from "./icon-previews";
 import { ScGauge } from "./sc-gauge";
 import { ScHotkey } from "./sc-hotkey";
 
@@ -138,9 +139,17 @@ export class ScKey extends SingletonAction<KeySettings> {
 		return next;
 	}
 
-	/** Field lists for the panel's Advanced pickers. */
-	override onSendToPlugin(ev: SendToPluginEvent<JsonValue, KeySettings>): void {
-		const event = (ev.payload as { event?: string } | null)?.event;
+	/** Field lists for the panel's Advanced pickers, and thumbnails for its icon picker. */
+	override async onSendToPlugin(ev: SendToPluginEvent<JsonValue, KeySettings>): Promise<void> {
+		const payload = ev.payload as { event?: string; kind?: string; values?: unknown; request?: number } | null;
+		const event = payload?.event;
+		if (event === "iconPreviews") {
+			const values = Array.isArray(payload?.values) ? payload.values.filter((v): v is string => typeof v === "string") : [];
+			const kind = payload?.kind === "gauge" ? "gauge" : "hotkey";
+			const settings = (await ev.action.getSettings()) as KeySettings;
+			void streamDeck.ui.sendToPropertyInspector({ event, kind, request: payload?.request ?? 0, images: iconPreviews(kind, values, settings) });
+			return;
+		}
 		if (event !== "getFields" && event !== "getNumberFields" && event !== "getStateFields") return;
 		const show = (v: unknown) => (typeof v === "number" ? v.toFixed(2) : JSON.stringify(v));
 		const paths = this.telemetry.paths().filter((p) => event !== "getNumberFields" || typeof this.telemetry.get(p) === "number");
