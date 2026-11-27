@@ -112,8 +112,14 @@
 				setTimeout(() => this.field.blur(), 0);
 				return;
 			}
-			// Windows sends a fake Left Ctrl with Right Alt (AltGr) on many layouts: drop it.
-			if (name === "RAlt" && e.getModifierState && e.getModifierState("AltGraph")) this.held.delete("LCtrl");
+			// Windows sends a fake Left Ctrl just before Right Alt (AltGr) on many layouts (UK and
+			// most of Europe). Browsers don't always flag it, so tell by timing: a Left Ctrl that went
+			// down within a moment of Right Alt is the fake one. A Left Ctrl held first is kept.
+			if (name === "LCtrl") this.ctrlAt = e.timeStamp;
+			if (name === "RAlt" && this.held.has("LCtrl") && ((this.ctrlAt !== undefined && e.timeStamp - this.ctrlAt < 50) || (e.getModifierState && e.getModifierState("AltGraph")))) {
+				this.held.delete("LCtrl");
+				this.peak = "";
+			}
 			if (MODIFIERS.includes(name)) {
 				this.held.add(name);
 				this.peak = this.combo(); // the most modifiers held at once, for a modifiers-only bind
