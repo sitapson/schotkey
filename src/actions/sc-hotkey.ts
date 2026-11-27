@@ -423,7 +423,7 @@ export class ScHotkey extends SingletonAction<HotkeySettings> {
 				: phase === "busy" ? s.busyIconColor
 				: phase === "on" ? s.onIconColor
 				: s.offIconColor;
-			const pips = inst.hasPips ? { count: pipCount, filled: pipsLit, levels: pipLevels, layout: s.pipLayout === "ring" || s.pipLayout === "icon" ? s.pipLayout : ("row" as const), color: phase === "on" ? s.onPipColor : s.offPipColor } : undefined;
+			const pips = inst.hasPips ? { count: pipCount, filled: pipsLit, levels: pipLevels, layout: s.pipLayout === "ring" || s.pipLayout === "icon" ? s.pipLayout : ("row" as const), color: (phase === "on" ? s.onPipColor : s.offPipColor) ?? "#ffffff" } : undefined;
 			const iconOpacity = phase === "offline" ? offlineOpacityOf(s.offlineOpacity) : pulse;
 			image = renderHotkey({ phase, icon: inst.icon, gaugeIcon: inst.gaugeIcon, color, iconColor, iconOpacity, pips, live, cogAngle: inst.cogAngle, gearAngle, switchAmount });
 		}

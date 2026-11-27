@@ -51,7 +51,7 @@ function hotkeyPreview(value: string, s: Settings): string {
 		live: true,
 		gearAngle: hasState && icon === "gear" ? 0 : undefined,
 		switchAmount: hasState && POSED.includes(icon) && icon !== "gear" ? 1 : undefined,
-		pips: hasPips ? { count: pipCount, filled: Math.round(pipCount * PIPS_LIT_WHEN_ON), layout, color: str(s.onPipColor) } : undefined,
+		pips: hasPips ? { count: pipCount, filled: Math.round(pipCount * PIPS_LIT_WHEN_ON), layout, color: str(s.onPipColor) ?? "#ffffff" } : undefined,
 	});
 }
 
