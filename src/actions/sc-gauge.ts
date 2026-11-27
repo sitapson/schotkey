@@ -60,6 +60,8 @@ export type GaugeSettings = {
 	textColor?: string;
 	/** Message text colour (ENG OFF, QT OFF, --%). */
 	msgColor?: string;
+	/** Icon colour while the system is off but available. */
+	iconOffColor?: string;
 	/** Strength of faded parts, percent (default 20): offline, unlit pips, empty fuel, system off. */
 	offlineOpacity?: number | string;
 	/** Look: v1 classic ring, v2 split pips/fuel, v3 fuel ring with inner pips. */
@@ -79,6 +81,7 @@ export function colorsOf(s: GaugeSettings): GaugeColors {
 		pips: hex(s.pipColor),
 		text: hex(s.textColor),
 		message: hex(s.msgColor),
+		iconOff: hex(s.iconOffColor),
 		// White by default; "follow level" (iconFollows) uses the gauge colour instead.
 		icon: s.iconFollows === true ? undefined : (hex(s.iconColor) ?? "#ffffff"),
 	};
