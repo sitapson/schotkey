@@ -1,2 +1,5 @@
+# Left out of packaged releases (npx streamdeck pack).
+# Private settings such as the Star Citizen 5.0 passphrase.
+telemetry.local.json
 logs/
 snapshots/

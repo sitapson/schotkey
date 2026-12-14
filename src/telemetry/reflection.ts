@@ -76,11 +76,11 @@ export function codec(type: protobuf.Type) {
 	};
 }
 
-export async function discover(address: string, timeoutMs = 4000): Promise<Discovery> {
+export async function discover(address: string, timeoutMs = 4000, metadata?: grpc.Metadata): Promise<Discovery> {
 	let lastError: unknown;
 	for (const pkg of REFLECTION_PACKAGES) {
 		try {
-			return await discoverWith(address, pkg, timeoutMs);
+			return await discoverWith(address, pkg, timeoutMs, metadata);
 		} catch (err) {
 			lastError = err;
 		}
@@ -88,7 +88,7 @@ export async function discover(address: string, timeoutMs = 4000): Promise<Disco
 	throw new Error(`gRPC reflection failed at ${address}: ${errorMessage(lastError)}`);
 }
 
-async function discoverWith(address: string, pkg: string, timeoutMs: number): Promise<Discovery> {
+async function discoverWith(address: string, pkg: string, timeoutMs: number, metadata?: grpc.Metadata): Promise<Discovery> {
 	const reqType = reflectionRoot.lookupType(`${pkg}.ServerReflectionRequest`);
 	const resType = reflectionRoot.lookupType(`${pkg}.ServerReflectionResponse`);
 	const req = codec(reqType);
@@ -101,6 +101,7 @@ async function discoverWith(address: string, pkg: string, timeoutMs: number): Pr
 		`/${pkg}.ServerReflection/ServerReflectionInfo`,
 		req.serialize,
 		res.deserialize,
+		metadata ?? new grpc.Metadata(),
 	);
 
 	const waiting: Array<{ resolve: (v: any) => void; reject: (e: unknown) => void }> = [];

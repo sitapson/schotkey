@@ -29,6 +29,11 @@ export interface TelemetryConfig {
 	staleMs?: number;
 	/** Verbose logging: connection attempts, rates, bound field changes, key presses. */
 	debug?: boolean;
+	/**
+	 * Star Citizen 5.0+: the passphrase the game generates for apps (in its Options). Sent with
+	 * every call as "authorization: Bearer <passphrase>". 4.x needs none; leave it empty there.
+	 */
+	passphrase?: string;
 }
 
 export interface Logger {
@@ -130,7 +135,7 @@ export class TelemetryClient {
 		try {
 			const found = this.config.protoFile
 				? await loadFromProto(this.config.protoFile)
-				: await discover(this.config.address);
+				: await discover(this.config.address, undefined, this.metadata());
 			const method = pickMethod(found.methods, this.config.method || undefined);
 			if (!method) throw new Error(`no usable method among: ${found.methods.map((m) => m.path).join(", ")}`);
 			this.method = method;
@@ -142,14 +147,14 @@ export class TelemetryClient {
 			const request = this.config.request ?? {};
 
 			if (method.responseStream) {
-				const stream = this.client.makeServerStreamRequest(method.path, req.serialize, res.deserialize, request);
+				const stream = this.client.makeServerStreamRequest(method.path, req.serialize, res.deserialize, request, this.metadata());
 				this.stream = stream;
 				stream.on("data", (msg) => this.apply(msg));
 				stream.on("error", (err) => this.fail(err));
 				stream.on("end", () => this.fail(new Error("stream ended")));
 			} else {
 				const poll = () =>
-					this.client?.makeUnaryRequest(method.path, req.serialize, res.deserialize, request, (err, msg) => {
+					this.client?.makeUnaryRequest(method.path, req.serialize, res.deserialize, request, this.metadata(), (err, msg) => {
 						if (err) this.fail(err);
 						else if (msg) this.apply(msg);
 					});
@@ -195,8 +200,21 @@ export class TelemetryClient {
 		}
 	}
 
+	/** Call metadata: the 5.0 passphrase, when one is set. */
+	private metadata(): grpc.Metadata {
+		const md = new grpc.Metadata();
+		const pass = this.config.passphrase?.trim();
+		if (pass) md.set("authorization", `Bearer ${pass}`);
+		return md;
+	}
+
 	private fail(err: unknown): void {
-		const message = errorMessage(err);
+		const code = (err as { code?: number } | null)?.code;
+		// 16 UNAUTHENTICATED / 7 PERMISSION_DENIED: Star Citizen 5.0 wants the app passphrase.
+		const message =
+			code === grpc.status.UNAUTHENTICATED || code === grpc.status.PERMISSION_DENIED
+				? `the game refused the connection: ${this.config.passphrase?.trim() ? "the passphrase in telemetry.local.json is wrong or was replaced in game" : "it needs the passphrase from its Options (put it in telemetry.local.json: see telemetry.local.example.json)"}`
+				: errorMessage(err);
 		if (message !== this.lastError) {
 			this.failCount = 0;
 			this.log.warn(`Telemetry: ${message}`);

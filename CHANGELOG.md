@@ -10,6 +10,10 @@
 - **Default keybinds** for each choice, from Star Citizen 4.10.2's defaults (blank where the game has none: doors, speed limiter, G-safe, coolers, quantum drive, life support, gravity, sensors). Choosing a button fills in its key, which you can re-record.
 - **New default colours:** black backgrounds; white icons and pips; cyan gauge; cyan % text and white message text (ENG OFF, --%); yellow warning, red critical.
 - Older SC Hotkey / SC Gauge keys keep working (those actions are hidden from the list, not removed).
+- **Ready for Star Citizen 5.0** (untested: no 5.0 build has served telemetry since late November):
+  - Sends the 5.0 app passphrase (`authorization: Bearer …`) from a private, git-ignored `telemetry.local.json`; the log says when the game refuses it.
+  - Uses the 5.0 schema, a superset of 4.10 that also reads LIVE 4.10; the 4.10 schema is kept as `telemetry-4.10.protoset`.
+  - Packaged releases leave out `telemetry.local.json`, logs and snapshots.
 
 ## 0.2.0 (27 Nov 2026)
 

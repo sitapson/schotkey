@@ -55,6 +55,18 @@ The older **SC Hotkey** and **SC Gauge** actions (before 0.3.0) still work on ke
   This writes `com.sctelemetry.deck.sdPlugin/schema/telemetry.protoset`, which `telemetry.config.json` points at. Re-run it after a game patch.
 - Check `Game.log` for `Service 'sc.game.telemetry.v1.GameTelemetryService' registered` to confirm the game is serving.
 
+### Star Citizen 5.0
+
+The plugin is ready for 5.0 but hasn't been tested on it yet: no 5.0 PTU build since about 25 Nov 2026 has served telemetry. What 5.0 changes, read from the PTU executable (5.0.202.46035):
+
+- **Its own switch:** `server.game.telemetry.enabled = 1` in `user.cfg` (also in the game's Options). `grpc.client.server.enabled` alone starts a server with nothing on it.
+- **Port:** `grpc.client.server.port` sets it; this setup uses `2942` for LIVE and PTU, so the plugin needs no change between them. Leave "external" access off: it would let other machines on the network read telemetry and trigger game actions.
+- **Passphrase:** the game generates one for apps (in its Options) and refuses calls without it. Copy `com.sctelemetry.deck.sdPlugin/telemetry.local.example.json` to `telemetry.local.json` in the same folder and paste the passphrase in. That file is git-ignored and left out of packaged releases. If it's missing or wrong, the plugin log says so.
+- **Schema:** `schema/telemetry.protoset` is now the 5.0 schema. It's a superset of 4.10 (every 4.10 field keeps its number and type), so it reads LIVE 4.10 too. The 4.10 schema is kept as `schema/telemetry-4.10.protoset`.
+- **New in the stream** (not used by any button yet): shields level and faces, hull health, master mode (NAV / SCM / stealth), quantum travel (state, spool, destination, ETA), operator mode, location, tracked contract, crime stat, player name. Still no power pip levels.
+- **Game actions:** `ListTriggerableActions` and `TriggerGameAction` let apps trigger listed actions without keybinds (needs `server.game.telemetry.trigger.actions.enabled`). The plugin doesn't use them yet and never calls `TriggerGameAction` by accident: it's refused by the same rule that only allows reading calls.
+- Other settings seen in the exe: `server.game.telemetry.stream.interval.ms`, `server.game.telemetry.trigger.debounce.ms`, `server.game.telemetry.test.data`.
+
 ## Step 1: probe the feed (do this first)
 
 With the game running and you in a ship:

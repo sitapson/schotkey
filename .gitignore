@@ -6,3 +6,5 @@ dist/
 probe-output/
 # Built packages and snapshot zips; rebuild any version from its git tag.
 releases/
+# Private settings (e.g. the Star Citizen 5.0 passphrase); never committed.
+*.sdPlugin/telemetry.local.json

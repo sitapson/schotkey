@@ -13,18 +13,24 @@ import { TelemetryClient, TelemetryConfig } from "./telemetry/client";
 // bin/plugin.js -> the .sdPlugin folder
 const pluginDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
+/**
+ * Settings: telemetry.config.json (in git), then telemetry.local.json on top if it exists. The local
+ * file is git-ignored: put anything private there, such as the Star Citizen 5.0 passphrase, so it
+ * never ends up in the repository.
+ */
 function loadConfig(): TelemetryConfig {
-	const defaults: TelemetryConfig = { address: "127.0.0.1:50051" };
-	const file = join(pluginDir, "telemetry.config.json");
-	if (!existsSync(file)) return defaults;
-	try {
-		const cfg = { ...defaults, ...JSON.parse(readFileSync(file, "utf8")) } as TelemetryConfig;
-		if (cfg.protoFile) cfg.protoFile = resolve(pluginDir, cfg.protoFile);
-		return cfg;
-	} catch (err) {
-		streamDeck.logger.error(`Bad telemetry.config.json: ${(err as Error).message}`);
-		return defaults;
+	let cfg: TelemetryConfig = { address: "127.0.0.1:50051" };
+	for (const name of ["telemetry.config.json", "telemetry.local.json"]) {
+		const file = join(pluginDir, name);
+		if (!existsSync(file)) continue;
+		try {
+			cfg = { ...cfg, ...JSON.parse(readFileSync(file, "utf8")) } as TelemetryConfig;
+		} catch (err) {
+			streamDeck.logger.error(`Bad ${name}: ${(err as Error).message}`);
+		}
 	}
+	if (cfg.protoFile) cfg.protoFile = resolve(pluginDir, cfg.protoFile);
+	return cfg;
 }
 
 setUserIconDir(join(pluginDir, "imgs", "icons"));
