@@ -99,6 +99,13 @@ const ANIM_MS = 250;
 const FUEL_JUMP = 0.02;
 const ease = (t: number) => 0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, Math.min(1, t)));
 
+/**
+ * Which entry of the game's shield faces list is drawn in each quadrant (front, right, back,
+ * left). The schema gives the faces no names; this assumes the game's order is front, back,
+ * left, right. Not yet checked against a live 5.0 feed.
+ */
+const FACE_TO_QUADRANT = [0, 3, 1, 2];
+
 const DEFAULTS = { min: 0, max: 1, segments: 10, partial: true, warnAt: 50, alertAt: 15, decimals: 0, offLabel: "OFF" };
 
 interface Resolved {
@@ -111,6 +118,8 @@ interface Resolved {
 	stateOnValues?: string;
 	offLabel: string;
 	zeroMeansUnknown: boolean;
+	valueOptional: boolean;
+	facesField?: string;
 }
 
 /**
@@ -132,6 +141,8 @@ function resolve(s: GaugeSettings): Resolved {
 			stateOnValues: preset.stateOnValues,
 			offLabel: s.offLabel || preset.offLabel || DEFAULTS.offLabel,
 			zeroMeansUnknown: !!preset.zeroMeansUnknown,
+			valueOptional: !!preset.valueOptional,
+			facesField: preset.facesField,
 		};
 	}
 	// Custom. A preset-matching field with no state field chosen still gets the preset's
@@ -147,6 +158,7 @@ function resolve(s: GaugeSettings): Resolved {
 		stateOnValues: s.stateField === undefined ? match?.stateOnValues : s.stateOnValues,
 		offLabel: s.offLabel || match?.offLabel || DEFAULTS.offLabel,
 		zeroMeansUnknown: !!match?.zeroMeansUnknown,
+		valueOptional: false,
 	};
 }
 
@@ -262,8 +274,10 @@ export class ScGauge extends SingletonAction<GaugeSettings> {
 		inst.fTo = inst.pTo = inst.fStart = inst.pStart = undefined;
 		inst.state = undefined;
 		inst.lastKey = undefined;
-		const { field, stateField, maxField } = resolve(settings);
+		const { field, stateField, maxField, facesField } = resolve(settings);
 		streamDeck.logger.debug(`SC Gauge [${settings.preset ?? field ?? "unset"}]: configured${field ? ` (${field}${stateField ? `, state ${stateField}` : ""})` : ""}`);
+		// Shield faces: the first five entries, so a fifth face appearing (not a four-face ship) redraws too.
+		if (facesField) for (let i = 0; i < 5; i++) inst.unsubscribe.push(this.telemetry.subscribe(`${facesField}.${i}`, () => this.render(inst)));
 		if (maxField) inst.unsubscribe.push(this.telemetry.subscribe(maxField, () => this.render(inst)));
 		if (field) {
 			inst.unsubscribe.push(
@@ -297,15 +311,17 @@ export class ScGauge extends SingletonAction<GaugeSettings> {
 		const decimals = Math.max(0, Math.min(3, Math.round(num(s.decimals, DEFAULTS.decimals))));
 		const icon = r.icon;
 
-		const live = this.telemetry.status === "live" && typeof inst.value === "number" && !!r.field;
-		let fraction: number | undefined;
-		let valueText = "--%";
-		let level: "normal" | "warn" | "alert" | "offline" = "offline";
-		// With a state field: OFF dims the gauge. Unknown state (field not sent) counts as on.
 		const stateField = r.stateField;
 		// Read the state from the latest message, not from inst.state: fuel and engine power change
 		// in the same message, and the fuel listener may run first.
 		const state = stateField ? this.telemetry.get(stateField) : undefined;
+		const hasValue = typeof inst.value === "number";
+		// A gauge whose value is optional (shields on 4.10) is still live while its state is reported.
+		const live = this.telemetry.status === "live" && !!r.field && (hasValue || (r.valueOptional && state !== undefined && state !== null));
+		let fraction: number | undefined;
+		let valueText = "--%";
+		let level: "normal" | "warn" | "alert" | "offline" = "offline";
+		// With a state field: OFF dims the gauge. Unknown state (field not sent) counts as on.
 		const inactive = live && state !== undefined && !isOn(state, r.stateOnValues);
 		if (inst.pendingSince !== undefined && (!inactive || !live || Date.now() - inst.pendingSince > PENDING_MS)) {
 			inst.pendingSince = undefined;
@@ -313,8 +329,13 @@ export class ScGauge extends SingletonAction<GaugeSettings> {
 			inst.pulseTimer = undefined;
 		}
 		const pulse = inst.pendingSince !== undefined ? pulseAt(inst.pendingSince) : undefined;
-		if (live && inst.value !== 0) inst.seenNonZero = true;
-		if (live) {
+		if (live && hasValue && inst.value !== 0) inst.seenNonZero = true;
+		const levelOf = (pct: number) => (pct <= alertAt ? "alert" : pct <= warnAt ? "warn" : "normal");
+		if (live && !hasValue) {
+			// Reported system, no value for it (shield strength before 5.0): empty ring, no number.
+			level = "normal";
+			valueText = inactive ? r.offLabel.slice(0, 9) : "--%";
+		} else if (live) {
 			// Always the game's live value. While OFF that may be 0 (hydrogen reads 0 with the
 			// engines off), so the ring empties, matching the in-game HUD.
 			const v = inst.value as number;
@@ -322,7 +343,7 @@ export class ScGauge extends SingletonAction<GaugeSettings> {
 			// Round to the shown precision so the ring, colour and number always agree.
 			const pct = Math.round(fraction * 1000) / 10;
 			fraction = pct / 100;
-			level = pct <= alertAt ? "alert" : pct <= warnAt ? "warn" : "normal";
+			level = levelOf(pct);
 			valueText = s.display === "value" ? `${v.toFixed(decimals)}${s.unit ? ` ${s.unit}` : ""}` : `${Math.round(pct)}%`;
 			if (r.zeroMeansUnknown && !inst.seenNonZero) {
 				// The game has only ever sent 0 here (LIVE doesn't report quantum fuel): show "no
@@ -387,9 +408,22 @@ export class ScGauge extends SingletonAction<GaugeSettings> {
 		}
 		const drawnPips = { ...pips, levels };
 
-		const key = `${shownFraction?.toFixed(3)}|${levels?.map((l) => l.toFixed(2)).join(",")}|${fraction}|${valueText}|${level}|${segments}|${partial}|${icon}|${inactive}|${JSON.stringify(colors)}|${s.offlineOpacity}|${pulse?.toFixed(2)}|${style}|${pips.count}|${pips.filled}`;
+		// Shield faces: exactly four reported -> four quadrants (drawn directly, no sweep).
+		let quadrants: { fraction: number; level: "normal" | "warn" | "alert" }[] | undefined;
+		if (live && r.facesField) {
+			const faces = [0, 1, 2, 3, 4].map((i) => this.telemetry.get(`${r.facesField}.${i}`));
+			if (faces.slice(0, 4).every((v) => typeof v === "number") && faces[4] === undefined) {
+				quadrants = FACE_TO_QUADRANT.map((i) => {
+					const v = faces[i] as number;
+					const pct = Math.round((max === min ? 0 : Math.max(0, Math.min(1, (v - min) / (max - min)))) * 1000) / 10;
+					return { fraction: pct / 100, level: levelOf(pct) };
+				});
+			}
+		}
+
+		const key = `${shownFraction?.toFixed(3)}|${levels?.map((l) => l.toFixed(2)).join(",")}|${fraction}|${valueText}|${level}|${segments}|${partial}|${icon}|${inactive}|${JSON.stringify(colors)}|${s.offlineOpacity}|${pulse?.toFixed(2)}|${style}|${pips.count}|${pips.filled}|${quadrants?.map((q) => `${q.fraction}${q.level}`).join(",")}`;
 		if (key === inst.lastKey) return;
 		inst.lastKey = key;
-		void inst.action.setImage(renderGauge({ style, pips: drawnPips, fraction: shownFraction, valueText, icon, segments, partial, level, inactive, colors, fade: offlineOpacityOf(s.offlineOpacity), pulse }));
+		void inst.action.setImage(renderGauge({ style, pips: drawnPips, fraction: shownFraction, valueText, icon, segments, partial, level, inactive, colors, fade: offlineOpacityOf(s.offlineOpacity), pulse, quadrants }));
 	}
 }

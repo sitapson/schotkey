@@ -39,7 +39,6 @@ export const BUTTONS: Record<string, ButtonDef> = {
 	// Power: on / off from the game, plus pips.
 	"power:shippower": { kind: "power", preset: "shippower", keys: "U", icon: "g:power-plant-01" },
 	"power:engines": { kind: "power", preset: "engines", keys: "I", icon: "g:power-engines" },
-	"power:shields": { kind: "power", preset: "shields", keys: "O", icon: "shields" },
 	"power:weapons": { kind: "power", preset: "weapons", keys: "P", icon: "g:power-weapons" },
 	"power:coolers": { kind: "power", preset: "coolers", keys: "", icon: "g:power-coolers" },
 	"power:quantum": { kind: "power", preset: "quantum", keys: "", icon: "g:power-quantum" },
@@ -49,9 +48,16 @@ export const BUTTONS: Record<string, ButtonDef> = {
 
 	// Gauges: a value from the game as a gauge, with pips. The key toggles the system's power.
 	"gauge:hydrogen": { kind: "gauge", preset: "hydrogen", keys: "I" },
+	"gauge:shields": { kind: "gauge", preset: "shields", keys: "O" },
 	"gauge:quantum": { kind: "gauge", preset: "quantum", keys: "" },
 	"gauge:boost": { kind: "gauge", preset: "boost", keys: "" },
 	"gauge:oxygen": { kind: "gauge", preset: "oxygen", keys: "" },
 	"gauge:health": { kind: "gauge", preset: "health", keys: "" },
 	"gauge:custom": { kind: "gauge", preset: "custom", keys: "" },
+};
+
+/** Choices that moved: keys saved with the old value are switched to the new one. */
+export const MOVED_BUTTONS: Record<string, string> = {
+	// Shields became a gauge (shield strength from 5.0, faces as quadrants).
+	"power:shields": "gauge:shields",
 };

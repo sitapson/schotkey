@@ -115,6 +115,11 @@ export interface GaugeFace {
 	pulse?: number;
 	/** Strength of faded parts, 0-1 (default 0.2). */
 	fade?: number;
+	/**
+	 * Shield faces, in order front, right, back, left: four quadrants in a full ring around the
+	 * icon instead of the style's arc and pips. Each fills from its middle outwards.
+	 */
+	quadrants?: { fraction: number; level: "normal" | "warn" | "alert" }[];
 }
 
 export interface GaugeColors {
@@ -476,6 +481,28 @@ export function renderGauge(face: GaugeFace): string {
 			textY = 135;
 			textSize = face.valueText.length > 4 ? 14 : 16;
 			break;
+	}
+
+	// Four shield faces: a full ring (the v19 ring's size) split diagonally into quadrants, front at
+	// the top. No pips. Each quadrant has its own level colour; with the system off, the normal colour.
+	if (face.quadrants?.length === 4 && !offline) {
+		const big: Ring = { cx: 72, cy: 72, r: 52, width: 10 };
+		// Quadrant segments: about as long as the single arc's (216° / segments), an even number
+		// so each quadrant fills symmetrically from its middle.
+		const per = Math.max(1, Math.round((n * 90) / 216 / 2));
+		const DIVIDER = 12; // extra space at the diagonals, so the four faces read apart
+		parts = face.quadrants
+			.map((q, i) => {
+				const mid = i * 90;
+				const half = 45 - DIVIDER / 2;
+				const color = face.inactive ? normal : q.level === "warn" ? (user.warn ?? COLORS.warn) : q.level === "alert" ? (user.alert ?? COLORS.alert) : normal;
+				const p: Paint = { color, fade, lit: 1 };
+				const qf = Math.max(0, Math.min(1, q.fraction));
+				return fuelArc(big, mid - half, half, per, qf, face.partial, p, true) + fuelArc(big, mid, half, per, qf, face.partial, p);
+			})
+			.join("");
+		fitIcon = true;
+		showText = false;
 	}
 
 	const pulsing = face.pulse !== undefined && !offline;

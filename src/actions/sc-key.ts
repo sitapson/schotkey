@@ -23,7 +23,7 @@ import streamDeck, {
 	WillDisappearEvent,
 } from "@elgato/streamdeck";
 import type { JsonObject, JsonValue } from "@elgato/utils";
-import { BUTTONS, ButtonDef } from "../buttons";
+import { BUTTONS, ButtonDef, MOVED_BUTTONS } from "../buttons";
 import { logoKeyImage } from "../render/logo";
 import { TelemetryClient } from "../telemetry/client";
 import { iconPreviews } from "./icon-previews";
@@ -47,7 +47,7 @@ const engineOf = (def: ButtonDef | undefined): Engine => (!def ? "none" : def.ki
 
 /** What the engine sees: this key's settings with the dropdown choice turned into its preset and defaults. */
 function translate(s: KeySettings): JsonObject {
-	const def = BUTTONS[s.button ?? ""] ?? BUTTONS.hotkey;
+	const def = BUTTONS[MOVED_BUTTONS[s.button ?? ""] ?? s.button ?? ""] ?? BUTTONS.hotkey;
 	const keys = s.keys ?? def.keys;
 	if (def.kind === "gauge") {
 		return { ...s, preset: def.preset ?? "custom", keys, icon: s.gaugeIcon && s.gaugeIcon !== "auto" ? s.gaugeIcon : "auto", offLabel: (s.gaugeOffLabel as string | undefined) ?? "" };
@@ -136,9 +136,16 @@ export class ScKey extends SingletonAction<KeySettings> {
 	 * mode, and reset the icon to the choice's own, so the panel shows them and they can be changed.
 	 */
 	private async fillDefaults(ev: { action: { setSettings(s: KeySettings): Promise<void> } }, s: KeySettings, previous: string | undefined): Promise<KeySettings> {
+		// A choice that moved (Shields: power -> gauge) keeps its keybind and is saved under the new value.
+		const moved = s.button ? MOVED_BUTTONS[s.button] : undefined;
+		if (moved) {
+			s = { ...s, button: moved, icon: "auto", gaugeIcon: "auto" };
+			await ev.action.setSettings(s);
+		}
 		const def = s.button ? BUTTONS[s.button] : undefined;
 		if (!def) return s;
-		const changed = previous !== undefined && previous !== s.button;
+		const prev = previous ? (MOVED_BUTTONS[previous] ?? previous) : previous;
+		const changed = prev !== undefined && prev !== s.button;
 		if (!changed && s.keys !== undefined) return s;
 		const next: KeySettings = { ...s, keys: def.keys, pressMode: def.pressMode ?? "tap" };
 		if (changed) {

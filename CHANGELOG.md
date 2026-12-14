@@ -5,8 +5,9 @@
 - **One action, SC Button:** replaces SC Hotkey and SC Gauge in the actions list. Its settings show a single **Button** dropdown, then only what applies to the choice:
   - **Hotkey:** an icon and a keybind, no game state.
   - **Hotkey with status:** landing gear, lights, doors, LAMP, VTOL, coupled, cruise, speed limiter, G-safe, gimbal lock, boost, custom field.
-  - **Power:** ship power, engines, shields, weapons, coolers, quantum drive, and new: life support, gravity, sensors. All show pips.
-  - **Gauge:** engines (hydrogen), quantum, boost, oxygen, health, custom field.
+  - **Power:** ship power, engines, weapons, coolers, quantum drive, and new: life support, gravity, sensors. All show pips.
+  - **Gauge:** engines (hydrogen), shields, quantum, boost, oxygen, health, custom field.
+- **Shields gauge** (moved from Power; existing Shields keys switch over and keep their keybind): the icon follows shield generator power as before. With 5.0's shield strength, one arc shows the overall level; on ships reporting four shield faces, a full ring split diagonally into front / right / back / left quadrants shows each face, filling from its middle, with no pips. On 4.10 (no strength reported) the ring stays empty. Untested against a live 5.0 feed: the order of the faces and the 0–1 scale are assumptions.
 - **Default keybinds** for each choice, from Star Citizen 4.10.2's defaults (blank where the game has none: doors, speed limiter, G-safe, coolers, quantum drive, life support, gravity, sensors). Choosing a button fills in its key, which you can re-record.
 - **New default colours:** black backgrounds; white icons and pips; cyan gauge; cyan % text and white message text (ENG OFF, --%); yellow warning, red critical.
 - Older SC Hotkey / SC Gauge keys keep working (those actions are hidden from the list, not removed).

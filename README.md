@@ -17,8 +17,8 @@ What SC Button can be:
 | --- | --- |
 | **Hotkey** | An icon and a keybind. No state from the game. |
 | **Hotkey with status** | Landing gear, lights, doors, LAMP, VTOL, coupled, cruise, speed limiter, G-safe, gimbal lock, boost, or a custom field: sends the key and shows the system's state (animated for gear, lights, doors and LAMP). |
-| **Power** | Ship power, engines, shields, weapons, coolers, quantum drive, life support, gravity, sensors: on / off from the game, with pips (a ring or a row). The game doesn't report pip levels, so two-thirds are lit when on. |
-| **Gauge** | Engines (hydrogen fuel), quantum fuel, boost reserves, oxygen, health, or a custom field: a gauge in one of 18 styles, with pips. Press to send its key (e.g. engine power). |
+| **Power** | Ship power, engines, weapons, coolers, quantum drive, life support, gravity, sensors: on / off from the game, with pips (a ring or a row). The game doesn't report pip levels, so two-thirds are lit when on. |
+| **Gauge** | Engines (hydrogen fuel), shields (5.0: overall strength, or four quadrants for front / right / back / left faces), quantum fuel, boost reserves, oxygen, health, or a custom field: a gauge in one of 18 styles, with pips. Press to send its key (e.g. engine power). |
 
 Each choice comes with a default keybind (Star Citizen's own default, where it has one), icon and colours: black background, white icon and pips, cyan gauge and % text, yellow warning, red critical. All can be changed.
 
@@ -63,7 +63,7 @@ The plugin is ready for 5.0 but hasn't been tested on it yet: no 5.0 PTU build s
 - **Port:** `grpc.client.server.port` sets it; this setup uses `2942` for LIVE and PTU, so the plugin needs no change between them. Leave "external" access off: it would let other machines on the network read telemetry and trigger game actions.
 - **Passphrase:** the game generates one for apps (in its Options) and refuses calls without it. Copy `com.sctelemetry.deck.sdPlugin/telemetry.local.example.json` to `telemetry.local.json` in the same folder and paste the passphrase in. That file is git-ignored and left out of packaged releases. If it's missing or wrong, the plugin log says so.
 - **Schema:** `schema/telemetry.protoset` is now the 5.0 schema. It's a superset of 4.10 (every 4.10 field keeps its number and type), so it reads LIVE 4.10 too. The 4.10 schema is kept as `schema/telemetry-4.10.protoset`.
-- **New in the stream** (not used by any button yet): shields level and faces, hull health, master mode (NAV / SCM / stealth), quantum travel (state, spool, destination, ETA), operator mode, location, tracked contract, crime stat, player name. Still no power pip levels.
+- **New in the stream:** shields level and faces (used by the Shields gauge); not used by any button yet: hull health, master mode (NAV / SCM / stealth), quantum travel (state, spool, destination, ETA), operator mode, location, tracked contract, crime stat, player name. Still no power pip levels.
 - **Game actions:** `ListTriggerableActions` and `TriggerGameAction` let apps trigger listed actions without keybinds (needs `server.game.telemetry.trigger.actions.enabled`). The plugin doesn't use them yet and never calls `TriggerGameAction` by accident: it's refused by the same rule that only allows reading calls.
 - Other settings seen in the exe: `server.game.telemetry.stream.interval.ms`, `server.game.telemetry.trigger.debounce.ms`, `server.game.telemetry.test.data`.
 

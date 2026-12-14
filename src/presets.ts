@@ -25,6 +25,17 @@ export interface GaugePreset {
 	 * Until a non-zero value arrives, show "--%" instead of a false empty gauge.
 	 */
 	zeroMeansUnknown?: boolean;
+	/**
+	 * The value field may be missing while the state field is reported (shield strength only
+	 * exists from 5.0; 4.10 reports just shield power). Then the gauge still shows the system's
+	 * on / off state, with an empty ring, instead of going offline.
+	 */
+	valueOptional?: boolean;
+	/**
+	 * A repeated field with one value per face (shields: vehicle.state.shields.faces). With exactly
+	 * four faces the gauge draws four quadrants instead of one arc; otherwise it uses `field`.
+	 */
+	facesField?: string;
 }
 
 /**
@@ -50,6 +61,16 @@ export const GAUGE_PRESETS: Record<string, GaugePreset> = {
 		stateOnValues: QDRV_ON,
 		offLabel: "QT OFF",
 		zeroMeansUnknown: true,
+	},
+	// Shield strength (5.0): one arc for the overall level, or four quadrants on ships with
+	// front / back / left / right faces. The icon follows shield generator power.
+	shields: {
+		field: "vehicle.state.shields.level",
+		facesField: "vehicle.state.shields.faces",
+		icon: "power-shields",
+		stateField: "vehicle.state.power.shield_generators",
+		offLabel: "SHLD OFF",
+		valueOptional: true,
 	},
 	boost: { field: "vehicle.state.flight.instruments.boost.reserves", icon: "boost" },
 	oxygen: { field: "actor.vitals.oxygen.current", maxField: "actor.vitals.oxygen.max", icon: "oxygen" },
